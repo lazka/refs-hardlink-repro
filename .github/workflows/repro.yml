@@ -1,0 +1,42 @@
+name: ReFS hard-link repro
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - windows-2022
+          - windows-2025
+          - windows-2025-vs2026
+          - windows-latest
+          - windows-11-arm
+          - windows-11-vs2026-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: samypr100/setup-dev-drive@562171fe8df7401fdf582d766cd3b6ab80d5b1a0 # v4
+      - name: Verify ReFS and test hard-link normalization
+        shell: pwsh
+        run: |
+          $drive = $env:DEV_DRIVE
+          if ($drive -notmatch '^[A-Z]:$') { throw "Unexpected DEV_DRIVE: $drive" }
+          $os = Get-CimInstance Win32_OperatingSystem
+          $driver = (Get-Item "$env:windir\System32\drivers\refs.sys").VersionInfo.FileVersion
+          $description = "$($os.Caption) $($os.Version), ReFS driver $driver, runner image $env:ImageVersion"
+          Write-Host $description
+          Add-Content $env:GITHUB_STEP_SUMMARY "$description`n"
+          $info = fsutil fsinfo refsinfo $drive
+          if ($LASTEXITCODE -ne 0) { throw "Could not query ReFS on $drive" }
+          $info | Write-Host
+          $info | Where-Object { $_ -match '(Volume|Driver Maximum Supported) Version' } |
+            Add-Content $env:GITHUB_STEP_SUMMARY
+          Set-Location "$drive\"
+          python "$env:GITHUB_WORKSPACE\refs_hardlink.py"
+          exit $LASTEXITCODE
