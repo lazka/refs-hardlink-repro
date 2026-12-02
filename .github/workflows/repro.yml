@@ -35,7 +35,7 @@ jobs:
           $info = fsutil fsinfo refsinfo $drive
           if ($LASTEXITCODE -ne 0) { throw "Could not query ReFS on $drive" }
           $info | Write-Host
-          $info | Where-Object { $_ -match '(Volume|Driver Maximum Supported) Version' } |
+          $info | Where-Object { $_ -match '^\s*REFS\s+(?:(?:Volume|Driver Maximum Supported)\s+)?Version\s*:' } |
             Add-Content $env:GITHUB_STEP_SUMMARY
           Set-Location "$drive\"
           python "$env:GITHUB_WORKSPACE\refs_hardlink.py"

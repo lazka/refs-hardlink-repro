@@ -6,4 +6,6 @@ The [GitHub Actions workflow](.github/workflows/repro.yml) creates a separate Re
 
 A mismatch fails the corresponding job and is printed in its log. A drive setup error fails before the probe and is not a reproduction.
 
+In the [first CI run](https://github.com/lazka/refs-hardlink-repro/actions/runs/46944664091), Windows Server 2022 (ReFS 3.7) reported 72 mismatches out of 108: both C aliases resolved to `c++.exe` regardless of creation or lookup order. The other five jobs (ReFS 3.14) each reported 0 mismatches.
+
 To run locally, change to a writable directory on the target volume and run `python path\to\refs_hardlink.py` with native Windows Python.
